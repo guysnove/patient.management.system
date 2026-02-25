@@ -1,0 +1,81 @@
+# docker-compose.yml — Orchestrates all 3 services into one command.
+#
+# WHAT IS DOCKER COMPOSE?
+# Instead of running 3 separate "docker run" commands (one for the database,
+# one for the backend, one for the frontend), Docker Compose lets you define
+# all 3 services in ONE file and start everything with: docker-compose up
+#
+# HOW THE SERVICES CONNECT:
+# Docker Compose creates a private network. Each service can reach the others
+# by their service NAME as a hostname:
+#   - Backend connects to PostgreSQL using hostname "db" (not localhost!)
+#   - Frontend makes API calls to "backend" during development
+#   - You access the app at http://localhost:3000 (frontend)
+#   - You access the API at http://localhost:5000 (backend)
+#   - You access Swagger docs at http://localhost:5000/swagger
+
+version: "3.8"
+
+services:
+  # ===============================
+  # SERVICE 1: PostgreSQL Database
+  # ===============================
+  db:
+    image: postgres:16-alpine  # Official PostgreSQL image (Alpine = small footprint).
+    container_name: patient-db
+    environment:
+      POSTGRES_DB: patient_management       # Database name (auto-created on startup).
+      POSTGRES_USER: postgres               # Database username.
+      POSTGRES_PASSWORD: postgres123        # Database password. (Change in production!)
+    ports:
+      - "5432:5432"    # Expose port so you can connect with pgAdmin or DBeaver.
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # Persist data even if the container is deleted.
+    healthcheck:
+      # Docker will run this command every 5 seconds to check if PostgreSQL is ready.
+      # Other services wait until this check passes before starting (depends_on + condition).
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ===============================
+  # SERVICE 2: .NET Backend API
+  # ===============================
+  backend:
+    build:
+      context: ./backend            # Build from the backend directory.
+      dockerfile: Dockerfile        # Using our multi-stage Dockerfile.
+    container_name: patient-backend
+    environment:
+      # Override the connection string to point to the Docker database.
+      # "db" is the hostname — Docker Compose resolves it to the db container's IP.
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=patient_management;Username=postgres;Password=postgres123"
+      ASPNETCORE_URLS: "http://+:5000"   # Listen on all interfaces, port 5000.
+      ASPNETCORE_ENVIRONMENT: Development # Enables Swagger UI and detailed errors.
+    ports:
+      - "5000:5000"    # Map host port 5000 → container port 5000.
+    depends_on:
+      db:
+        condition: service_healthy  # Wait until PostgreSQL passes its healthcheck.
+    restart: unless-stopped
+
+  # ===============================
+  # SERVICE 3: React Frontend
+  # ===============================
+  frontend:
+    build:
+      context: ./frontend           # Build from the frontend directory.
+      dockerfile: Dockerfile        # Using our multi-stage Dockerfile.
+    container_name: patient-frontend
+    ports:
+      - "3000:80"     # Map host port 3000 → nginx port 80 inside the container.
+    depends_on:
+      - backend       # Start after the backend is running.
+    restart: unless-stopped
+
+# Named volume for PostgreSQL data persistence.
+# This means your patient data survives container restarts and even "docker-compose down".
+# To fully reset the database: docker-compose down -v (the -v flag removes volumes).
+volumes:
+  pgdata:

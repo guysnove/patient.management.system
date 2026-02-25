@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- This project depends on the Domain layer. -->
+  <ItemGroup>
+    <ProjectReference Include="..\PatientManagement.Domain\PatientManagement.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Entity Framework Core — the ORM that translates C# to SQL -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.11" />
+
+    <!-- The PostgreSQL database provider for EF Core.
+         This tells EF Core HOW to talk to PostgreSQL specifically.
+         If you wanted to use SQL Server instead, you'd swap this for
+         Microsoft.EntityFrameworkCore.SqlServer -->
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
+
+    <!-- EF Core Design tools — needed for running migrations from the CLI -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.11" />
+
+    <!-- BCrypt for password hashing in the seed data -->
+    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,17 @@
+<!-- PatientManagement.Domain.csproj — This is the PROJECT FILE for the Domain layer.
+     In .NET, every project has a .csproj file that tells the build system:
+     1. What version of .NET to use
+     2. What NuGet packages (external libraries) this project depends on
+     3. What settings to apply when building
+     
+     Notice this project has ZERO NuGet packages! The Domain layer has NO external
+     dependencies. This is intentional — it's the innermost layer of Clean Architecture
+     and should only contain pure C# code. -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>
